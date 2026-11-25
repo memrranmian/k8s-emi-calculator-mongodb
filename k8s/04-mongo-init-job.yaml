@@ -1,0 +1,55 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mongo-init
+  namespace: emi
+spec:
+  backoffLimit: 5
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: mongo-init
+          image: mongo:7.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - bash
+            - -c
+            - |
+              set -e
+              echo "Waiting for all 3 MongoDB pods to accept connections..."
+              for host in mongo-0.mongo mongo-1.mongo mongo-2.mongo; do
+                until mongosh --host "$host" --port 27017 --quiet --eval "db.adminCommand('ping')" >/dev/null 2>&1; do
+                  echo "  Waiting for $host..."
+                  sleep 3
+                done
+                echo "  $host is up."
+              done
+
+              echo "Initiating replica set rs0..."
+              mongosh --host mongo-0.mongo --port 27017 --quiet --eval '
+                try {
+                  var status = rs.status();
+                  print("Replica set already initialized.");
+                } catch (e) {
+                  var cfg = {
+                    _id: "rs0",
+                    members: [
+                      { _id: 0, host: "mongo-0.mongo:27017" },
+                      { _id: 1, host: "mongo-1.mongo:27017" },
+                      { _id: 2, host: "mongo-2.mongo:27017" }
+                    ]
+                  };
+                  printjson(rs.initiate(cfg));
+                }
+              '
+
+              echo "Waiting for PRIMARY election..."
+              until mongosh --host mongo-0.mongo --port 27017 --quiet --eval 'rs.status().members.some(m => m.stateStr === "PRIMARY")' | grep -q "true"; do
+                sleep 2
+              done
+
+              echo "Replica set rs0 status:"
+              mongosh --host mongo-0.mongo --port 27017 --quiet --eval '
+                printjson(rs.status().members.map(m => ({ _id: m._id, name: m.name, stateStr: m.stateStr, health: m.health })));
+              '

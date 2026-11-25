@@ -1,0 +1,14 @@
+# Dependencies & local environment
+node_modules/
+.env
+app/.env
+
+# Local test outputs, deliverables & assignment PDF (kept locally only)
+results/
+deliverables/
+Assignment_04__Deploying__Load_Balancing_and_Autoscaling_a_Web_Application_with_MongoDB_on_Kubernetes_Fall_2026.pdf
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+*.log
