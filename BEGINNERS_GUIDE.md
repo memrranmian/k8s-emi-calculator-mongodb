@@ -30,6 +30,45 @@ cd "/mnt/d/sem-3-studies/Cloud Computing 26/finals/assgn/ccassgn4/ccproj4-2"
 ```
 *(Note: In WSL, your Windows `D:\` drive is `/mnt/d/`.)*
 
+### 1.3 Get the Project Files & Folder Layout
+If you are starting on a brand-new machine, clone the repository so every file is already in the right folder:
+```bash
+git clone https://github.com/memrranmian/k8s-emi-calculator-mongodb.git
+cd k8s-emi-calculator-mongodb
+```
+
+Make sure your project folder has this exact structure before running Milestone 01 onward:
+```text
+k8s-emi-calculator-mongodb/
+├── app/                         # Milestone 01 & 02: Web App & Container
+│   ├── public/
+│   │   └── index.html           # Frontend UI (HTML + Bootstrap 5 + jQuery AJAX)
+│   ├── server.js                # Backend API (/health, /api/emi, /api/history)
+│   ├── package.json             # Node.js dependencies (express, mongodb)
+│   ├── package-lock.json        # Locked dependency versions
+│   ├── Dockerfile               # Builds the emi-web:1.0 container image
+│   ├── .dockerignore            # Keeps node_modules/.env out of Docker image
+│   └── .env.example             # Sample environment variables
+├── k8s/                         # Milestone 02, 03 & 04: Kubernetes YAML Files
+│   ├── 00-namespace.yaml        # Creates the "emi" namespace
+│   ├── 01-configmap.yaml        # Stores MONGO_URL for the 3-node replica set
+│   ├── 02-mongo-service.yaml    # Headless service for MongoDB pods
+│   ├── 03-mongo-statefulset.yaml# 3 MongoDB pods (mongo-0,1,2) + 1Gi storage each
+│   ├── 04-mongo-init-job.yaml   # One-time job to initialize MongoDB replica set rs0
+│   ├── 05-emi-web-deployment.yaml# 3 emi-web pods + /health probes + CPU/RAM limits
+│   ├── 06-emi-web-service.yaml  # Internal ClusterIP service for emi-web
+│   ├── 07-ingress.yaml          # Routes http://emi.local to emi-web
+│   └── 08-hpa.yaml              # Autoscaler (1 to 5 pods at 50% CPU)
+├── scripts/                     # Automation & Verification Scripts
+│   ├── verify-math.js           # Milestone 01: Checks EMI formula math
+│   ├── m2_verify.sh             # Milestone 02: Checks replica set & PVC persistence
+│   ├── m3_tests.sh              # Milestone 03: Checks load balancing & self-healing
+│   ├── m4_loadtest.py           # Milestone 04: Runs httperf load tests & HPA test
+│   └── generate_graphs.py       # Milestone 04: Creates the 3 PNG graphs
+├── docker-compose.yml           # Optional: Run Milestone 01 locally with Docker
+└── README.md                    # Project overview
+```
+
 ---
 
 ## Step 2: Install All Required Tools (Inside Ubuntu)
